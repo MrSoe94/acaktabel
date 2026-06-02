@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengacak Data Tabel (Nama & NISN)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Kustom scrollbar agar terlihat lebih rapi */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-8 font-sans text-slate-800">
+
+  <div class="max-w-6xl mx-auto space-y-6">
+    
+    <!-- Header App -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="shuffle" class="text-blue-600 animate-pulse"></i>
+          Pengacak Data Tabel (Nama & NISN)
+        </h1>
+        <p class="text-slate-500 mt-1">Acak baris nama siswa atau data lainnya secara acak dan instan.</p>
+      </div>
+      
+      <div class="flex flex-wrap gap-2">
+        <button 
+          onclick="openPasteModal()"
+          class="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors font-medium text-sm"
+        >
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          Paste dari Excel
+        </button>
+        <button 
+          onclick="openClearConfirm()"
+          class="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-sm"
+        >
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          Kosongkan
+        </button>
+      </div>
+    </div>
+
+    <!-- Kontrol Utama -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6">
+      <div class="flex flex-col md:flex-row justify-between gap-4 mb-6 items-start md:items-center">
+        
+        <div class="flex flex-wrap items-center gap-3">
+          <button 
+            onclick="handleShuffleRows()"
+            class="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-semibold shadow-sm text-sm md:text-base"
+          >
+            <i data-lucide="shuffle" class="w-4.5 h-4.5"></i>
+            Acak Baris (Semua Kolom)
+          </button>
+          <button 
+            onclick="handleShuffleColumns()"
+            class="flex items-center gap-2 px-5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition-colors font-semibold text-sm md:text-base"
+          >
+            <i data-lucide="shuffle" class="w-4.5 h-4.5"></i>
+            Acak Urutan Kolom
+          </button>
+          
+          <label class="flex items-center gap-2 ml-2 cursor-pointer text-sm text-slate-700 font-medium select-none">
+            <input 
+              type="checkbox" 
+              id="hasHeaderCheckbox"
+              checked
+              onchange="toggleHeader(this.checked)"
+              class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+            />
+            Baris 1 adalah Header
+          </label>
+        </div>
+
+        <button 
+          id="copyBtn"
+          onclick="handleCopyData()"
+          class="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg transition-colors font-semibold shadow-sm"
+        >
+          <i id="copyIcon" data-lucide="copy" class="w-4.5 h-4.5"></i>
+          <span id="copyText">Salin Hasil</span>
+        </button>
+      </div>
+
+      <!-- Area Tabel -->
+      <div class="overflow-x-auto border border-slate-200 rounded-xl rounded-br-none">
+        <table class="w-full text-left border-collapse min-w-max">
+          <tbody id="tableBody">
+            <!-- Data akan di-render di sini oleh JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- Tombol Tambah Baris & Tambah Kolom Kustom -->
+      <div class="flex justify-between items-center mt-3">
+        <button 
+          onclick="handleAddRow()"
+          class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors border border-blue-200 hover:border-blue-300"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Tambah Baris (Isian Baru)
+        </button>
+        
+        <button 
+          onclick="openAddColModal()"
+          class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors border border-blue-200 hover:border-blue-300"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Tambah Kolom Baru
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Panduan Singkat -->
+    <div class="bg-blue-50/50 rounded-xl p-4 border border-blue-100 flex gap-3 text-sm text-blue-800">
+      <i data-lucide="alert-circle" class="shrink-0 text-blue-500 w-5 h-5"></i>
+      <div class="space-y-1">
+        <p><strong>Panduan Penggunaan:</strong></p>
+        <ul class="list-disc list-inside space-y-1 text-blue-700">
+          <li>Isian default dimulai dengan kolom <strong>Nama</strong> dan <strong>NISN</strong>. Anda bisa langsung mengetik isinya pada kotak-kotak tabel.</li>
+          <li>Gunakan tombol <strong>"Tambah Kolom Baru"</strong> untuk menginput nama kolom tambahan (misal: "Kelas", "Keterangan", "No HP").</li>
+          <li>Arahkan kursor Anda ke kolom header teratas untuk menampilkan tombol acak vertikal (mengacak hanya isian di kolom tersebut tanpa memengaruhi kolom sebelahnya).</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal Tambah Kolom Kustom -->
+  <div id="addColModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+      <h2 class="text-lg font-bold mb-2 text-slate-900">Tambah Kolom Baru</h2>
+      <p class="text-sm text-slate-500 mb-4">
+        Masukkan nama header untuk kolom baru Anda (misal: Kelas, Absen, Nilai).
+      </p>
+      <input
+        type="text"
+        id="newColNameInput"
+        placeholder="Nama Kolom Baru"
+        class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none mb-4"
+      />
+      <div class="flex justify-end gap-2">
+        <button 
+          onclick="closeAddColModal()"
+          class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors text-sm"
+        >
+          Batal
+        </button>
+        <button 
+          onclick="handleAddColumn()"
+          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm font-medium"
+        >
+          Tambah Kolom
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Kosongkan Data -->
+  <div id="clearConfirmModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
+      <h2 class="text-lg font-bold text-slate-900 mb-2">Hapus Semua Data?</h2>
+      <p class="text-sm text-slate-500 mb-6">
+        Tindakan ini akan mengosongkan semua isian tabel Anda kembali ke default.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button 
+          onclick="closeClearConfirm()"
+          class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors text-sm"
+        >
+          Batal
+        </button>
+        <button 
+          onclick="handleClearData()"
+          class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm font-medium"
+        >
+          Ya, Bersihkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Paste Data -->
+  <div id="pasteModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6">
+      <h2 class="text-lg font-bold mb-2 text-slate-900">Paste Data Tabel</h2>
+      <p class="text-sm text-slate-500 mb-4">
+        Salin data dari Excel atau Google Sheets, lalu paste (Ctrl+V / Cmd+V) di kotak bawah ini.
+      </p>
+      <textarea
+        id="pasteInput"
+        class="w-full h-48 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm font-mono whitespace-pre"
+        placeholder="Contoh:&#10;Nama&#9;NISN&#10;Budi&#9;00812345&#10;Siti&#9;00923456"
+      ></textarea>
+      <div class="flex justify-end gap-2 mt-4">
+        <button 
+          onclick="closePasteModal()"
+          class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors text-sm"
+        >
+          Batal
+        </button>
+        <button 
+          onclick="handlePasteProcess()"
+          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm font-medium"
+        >
+          Terapkan Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIC JAVASCRIPT -->
+  <script>
+    // State Awal Data Tabel (Array 2D)
+    let data = [
+      ['Nama', 'NISN'],
+      ['Ahmad Fauzi', '0081234567'],
+      ['Siti Aminah', '0092345678'],
+      ['Budi Santoso', '0073456789'],
+      ['Riana Putri', '0084567890']
+    ];
+
+    let hasHeader = true;
+
+    // Inisialisasi Pertama
+    window.onload = function() {
+      renderTable();
+      lucide.createIcons();
+      
+      // Tambahkan event Enter pada input kolom baru
+      document.getElementById('newColNameInput').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          handleAddColumn();
+        }
+      });
+    };
+
+    // Fungsi Render Tabel secara Dinamis
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+
+      data.forEach((row, rowIndex) => {
+        const tr = document.createElement('tr');
+        const isHeaderRow = hasHeader && rowIndex === 0;
+
+        // Terapkan class baris berdasarkan status header
+        tr.className = `group border-b border-slate-200 last:border-0 ${
+          isHeaderRow 
+            ? 'bg-slate-100 font-semibold sticky top-0 z-10' 
+            : 'bg-white hover:bg-blue-50/50'
+        }`;
+
+        // 1. Kolom Aksi Hapus Baris (Paling Kiri)
+        const tdAction = document.createElement('td');
+        tdAction.className = "p-0 w-8 border-r border-slate-200 bg-slate-50 text-center select-none";
+        
+        const deleteRowBtn = document.createElement('button');
+        deleteRowBtn.onclick = () => handleRemoveRow(rowIndex);
+        deleteRowBtn.className = "p-1.5 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity";
+        deleteRowBtn.title = "Hapus Baris";
+        deleteRowBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>`;
+        
+        tdAction.appendChild(deleteRowBtn);
+        tr.appendChild(tdAction);
+
+        // 2. Loop Sel Data
+        row.forEach((cellValue, colIndex) => {
+          const tdCell = document.createElement('td');
+          tdCell.className = "p-0 border-r border-slate-200 relative";
+
+          // Input field untuk masing-masing sel
+          const input = document.createElement('input');
+          input.type = "text";
+          input.value = cellValue;
+          input.oninput = (e) => handleCellChange(rowIndex, colIndex, e.target.value);
+          input.className = `w-full p-3 bg-transparent outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset focus:z-20 relative text-sm ${
+            isHeaderRow ? 'font-semibold text-slate-800' : 'text-slate-600'
+          }`;
+          input.placeholder = rowIndex === 0 ? "Nama Kolom" : `Isian ${rowIndex}, ${colIndex + 1}`;
+
+          tdCell.appendChild(input);
+
+          // 3. Tombol Kontrol Kolom (Hanya muncul di Baris Pertama/Header saat Hover)
+          if (rowIndex === 0) {
+            const controlsDiv = document.createElement('div');
+            controlsDiv.className = "absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-30 bg-white/80 p-0.5 rounded-md backdrop-blur-sm shadow-sm border border-slate-100";
+            
+            // Tombol Acak Vertikal (Kolom Ini Saja)
+            const shuffleColBtn = document.createElement('button');
+            shuffleColBtn.onclick = () => handleShuffleColumnData(colIndex);
+            shuffleColBtn.className = "p-1 text-slate-400 hover:text-blue-600 rounded hover:bg-slate-100 transition-colors";
+            shuffleColBtn.title = "Acak isi kolom ini saja";
+            shuffleColBtn.innerHTML = `<i data-lucide="shuffle" class="w-3 h-3"></i>`;
+
+            // Tombol Hapus Kolom
+            const deleteColBtn = document.createElement('button');
+            deleteColBtn.onclick = () => handleRemoveColumn(colIndex);
+            deleteColBtn.className = "p-1 text-slate-400 hover:text-red-600 rounded hover:bg-slate-100 transition-colors";
+            deleteColBtn.title = "Hapus Kolom";
+            deleteColBtn.innerHTML = `<i data-lucide="trash-2" class="w-3 h-3"></i>`;
+
+            controlsDiv.appendChild(shuffleColBtn);
+            controlsDiv.appendChild(deleteColBtn);
+            tdCell.appendChild(controlsDiv);
+          }
+
+          tr.appendChild(tdCell);
+        });
+
+        tbody.appendChild(tr);
+      });
+
+      // Render ulang semua ikon Lucide agar ikon baru terdeteksi
+      lucide.createIcons();
+    }
+
+    // Fungsi Pengacak (Fisher-Yates)
+    function shuffleArray(array) {
+      let currentIndex = array.length, randomIndex;
+      const newArray = [...array];
+      while (currentIndex !== 0) {
+        randomIndex = Math.floor(Math.random() * currentIndex);
+        currentIndex--;
+        [newArray[currentIndex], newArray[randomIndex]] = [newArray[randomIndex], newArray[currentIndex]];
+      }
+      return newArray;
+    }
+
+    // Aksi: Acak Semua Baris
+    function handleShuffleRows() {
+      if (data.length <= 1) return;
+      const startIndex = hasHeader ? 1 : 0;
+      
+      const rowsToShuffle = data.slice(startIndex);
+      const shuffledRows = shuffleArray(rowsToShuffle);
+      
+      data = [...data.slice(0, startIndex), ...shuffledRows];
+      renderTable();
+    }
+
+    // Aksi: Acak Urutan Kolom
+    function handleShuffleColumns() {
+      if (data.length === 0 || data[0].length <= 1) return;
+
+      // Transpose data
+      const transposed = data[0].map((_, colIndex) => data.map(row => row[colIndex]));
+      
+      // Acak urutan transpose (kolom)
+      const shuffledTransposed = shuffleArray(transposed);
+      
+      // Transpose kembali ke bentuk awal
+      data = shuffledTransposed[0].map((_, colIndex) => shuffledTransposed.map(row => row[colIndex]));
+      renderTable();
+    }
+
+    // Aksi: Acak Satu Kolom Saja secara Vertikal
+    function handleShuffleColumnData(colIndex) {
+      if (data.length <= 1) return;
+      const startIndex = hasHeader ? 1 : 0;
+
+      // Tarik data dari kolom terpilih
+      const colData = [];
+      for (let i = startIndex; i < data.length; i++) {
+        colData.push(data[i][colIndex]);
+      }
+
+      // Acak data kolom tersebut
+      const shuffledColData = shuffleArray(colData);
+
+      // Kembalikan ke susunan tabel utama
+      for (let i = startIndex; i < data.length; i++) {
+        data[i][colIndex] = shuffledColData[i - startIndex];
+      }
+
+      renderTable();
+    }
+
+    // Handler Perubahan Nilai Sel
+    function handleCellChange(rowIndex, colIndex, value) {
+      data[rowIndex][colIndex] = value;
+    }
+
+    // Menangani toggle checkbox "Baris 1 adalah Header"
+    function toggleHeader(isChecked) {
+      hasHeader = isChecked;
+      renderTable();
+    }
+
+    // Aksi: Tambah Baris Baru
+    function handleAddRow() {
+      const numCols = data.length > 0 ? data[0].length : 2;
+      data.push(Array(numCols).fill(''));
+      renderTable();
+    }
+
+    // Aksi: Tambah Kolom Baru Kustom
+    function handleAddColumn() {
+      const inputVal = document.getElementById('newColNameInput').value.trim();
+      const columnName = inputVal || `Kolom ${data[0].length + 1}`;
+      
+      data = data.map((row, rowIndex) => {
+        if (rowIndex === 0) {
+          return [...row, columnName];
+        }
+        return [...row, ''];
+      });
+
+      closeAddColModal();
+      renderTable();
+    }
+
+    // Aksi: Hapus Baris
+    function handleRemoveRow(rowIndex) {
+      data = data.filter((_, i) => i !== rowIndex);
+      renderTable();
+    }
+
+    // Aksi: Hapus Kolom
+    function handleRemoveColumn(colIndex) {
+      data = data.map(row => row.filter((_, i) => i !== colIndex));
+      renderTable();
+    }
+
+    // Aksi: Kosongkan Seluruh Data
+    function handleClearData() {
+      data = [
+        ['Nama', 'NISN'],
+        ['', '']
+      ];
+      closeClearConfirm();
+      renderTable();
+    }
+
+    // Aksi: Tempel Data (Paste dari Excel)
+    function handlePasteProcess() {
+      const pasteInput = document.getElementById('pasteInput').value;
+      if (!pasteInput.trim()) return;
+
+      const rows = pasteInput.trim().split('\n');
+      data = rows.map(row => {
+        if (row.includes('\t')) return row.split('\t');
+        return row.split(',');
+      });
+
+      closePasteModal();
+      renderTable();
+    }
+
+    // Aksi: Salin Data (Format TSV Excel-Friendly)
+    function handleCopyData() {
+      const tsvData = data.map(row => row.join('\t')).join('\n');
+      
+      const textArea = document.createElement("textarea");
+      textArea.value = tsvData;
+      document.body.appendChild(textArea);
+      textArea.select();
+
+      try {
+        document.execCommand('copy');
+        
+        // Animasi UI sukses menyalin
+        const copyBtn = document.getElementById('copyBtn');
+        const copyText = document.getElementById('copyText');
+        const copyIcon = document.getElementById('copyIcon');
+
+        copyBtn.className = "flex items-center gap-2 px-5 py-2.5 bg-green-100 text-green-700 rounded-lg transition-colors font-semibold shadow-sm";
+        copyText.textContent = "Tersalin!";
+        copyIcon.setAttribute('data-lucide', 'check');
+        lucide.createIcons();
+
+        setTimeout(() => {
+          copyBtn.className = "flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg transition-colors font-semibold shadow-sm";
+          copyText.textContent = "Salin Hasil";
+          copyIcon.setAttribute('data-lucide', 'copy');
+          lucide.createIcons();
+        }, 2000);
+
+      } catch (err) {
+        console.error('Gagal menyalin data', err);
+      }
+      document.body.removeChild(textArea);
+    }
+
+    // ---- Pengendali Modal ----
+    function openAddColModal() {
+      document.getElementById('addColModal').classList.remove('hidden');
+      document.getElementById('newColNameInput').focus();
+    }
+    function closeAddColModal() {
+      document.getElementById('addColModal').classList.add('hidden');
+      document.getElementById('newColNameInput').value = '';
+    }
+
+    function openClearConfirm() {
+      document.getElementById('clearConfirmModal').classList.remove('hidden');
+    }
+    function closeClearConfirm() {
+      document.getElementById('clearConfirmModal').classList.add('hidden');
+    }
+
+    function openPasteModal() {
+      document.getElementById('pasteModal').classList.remove('hidden');
+      document.getElementById('pasteInput').focus();
+    }
+    function closePasteModal() {
+      document.getElementById('pasteModal').classList.add('hidden');
+      document.getElementById('pasteInput').value = '';
+    }
+  </script>
+</body>
+</html>
