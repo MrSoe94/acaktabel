@@ -1,531 +1,1329 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pengacak Data Tabel (Nama & NISN)</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <style>
-    /* Kustom scrollbar agar terlihat lebih rapi */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengacak Data Tabel Pro | Nama & NISN</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest">
+    </script>
+    <!-- SortableJS untuk Drag & Drop -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js">
+    </script>
+
+    <script>
+        // Konfigurasi Tailwind untuk Dark Mode
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'shake': 'shake 0.5s ease-in-out',
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'pulse-glow': 'pulseGlow 1.5s ease-in-out infinite',
+                        'bounce-gentle': 'bounceGentle 0.6s ease-out',
+                    },
+                    keyframes: {
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%': { transform: 'translateX(-4px)' },
+                            '75%': { transform: 'translateX(4px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.95)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 0 0 rgba(59, 130, 246, 0.4)' },
+                            '50%': { boxShadow: '0 0 0 12px rgba(59, 130, 246, 0)' },
+                        },
+                        bounceGentle: {
+                            '0%': { transform: 'scale(1)' },
+                            '50%': { transform: 'scale(1.03)' },
+                            '100%': { transform: 'scale(1)' },
+                        },
+                    },
+                },
+            },
+        };
+    </script>
+
+    <style>
+        /* Kustom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Transisi halus untuk dark mode */
+        * {
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.1s ease;
+        }
+
+        /* Drag & drop styles */
+        .sortable-ghost {
+            opacity: 0.4;
+            background: #e2e8f0 !important;
+        }
+        .dark .sortable-ghost {
+            background: #334155 !important;
+        }
+        .sortable-chosen {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            z-index: 50;
+        }
+        .sortable-drag {
+            opacity: 0.9;
+            background: #f8fafc !important;
+        }
+        .dark .sortable-drag {
+            background: #1e293b !important;
+        }
+        .drag-handle {
+            cursor: grab;
+            touch-action: none;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        /* Highlight animasi untuk baris baru diacak */
+        .row-flash {
+            animation: flashHighlight 0.8s ease-out;
+        }
+        @keyframes flashHighlight {
+            0% {
+                background-color: #dbeafe !important;
+            }
+            100% {
+                background-color: transparent;
+            }
+        }
+        .dark .row-flash {
+            animation: flashHighlightDark 0.8s ease-out;
+        }
+        @keyframes flashHighlightDark {
+            0% {
+                background-color: #1e3a5f !important;
+            }
+            100% {
+                background-color: transparent;
+            }
+        }
+
+        /* Toast notification */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            pointer-events: auto;
+            animation: slideInRight 0.3s ease-out, fadeOutRight 0.3s ease-in forwards;
+            animation-delay: 0s, 2.5s;
+            max-width: 380px;
+        }
+        @keyframes slideInRight {
+            from {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes fadeOutRight {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+        }
+
+        /* Focus ring custom */
+        input:focus {
+            outline: none;
+        }
+        .cell-input:focus {
+            ring: 2px solid #3b82f6;
+        }
+
+        /* Responsive table */
+        @media (max-width: 640px) {
+            .btn-text-sm {
+                font-size: 0.7rem;
+                padding: 0.4rem 0.6rem;
+            }
+            .icon-sm {
+                width: 14px;
+                height: 14px;
+            }
+        }
+    </style>
 </head>
-<body class="bg-slate-50 min-h-screen p-4 md:p-8 font-sans text-slate-800">
+<body class="bg-slate-50 dark:bg-slate-900 min-h-screen p-3 md:p-6 font-sans text-slate-800 dark:text-slate-200 transition-colors">
 
-  <div class="max-w-6xl mx-auto space-y-6">
-    
-    <!-- Header App -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row justify-between items-center gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="shuffle" class="text-blue-600 animate-pulse"></i>
-          Pengacak Data Tabel (Nama & NISN)
-        </h1>
-        <p class="text-slate-500 mt-1">Acak baris nama siswa atau data lainnya secara acak dan instan.</p>
-      </div>
-      
-      <div class="flex flex-wrap gap-2">
-        <button 
-          onclick="openPasteModal()"
-          class="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors font-medium text-sm"
-        >
-          <i data-lucide="upload" class="w-4 h-4"></i>
-          Paste dari Excel
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="max-w-7xl mx-auto space-y-4 md:space-y-6">
+
+        <!-- Header App -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 md:p-6 flex flex-col md:flex-row justify-between items-center gap-4 transition-colors">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/50 rounded-xl flex items-center justify-center">
+                    <i data-lucide="shuffle" class="text-blue-600 dark:text-blue-400 w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        Pengacak Data Tabel
+                        <span class="hidden sm:inline text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-medium">Pro</span>
+                    </h1>
+                    <p class="text-slate-500 dark:text-slate-400 text-xs md:text-sm mt-0.5">Acak baris & kolom data secara instan dengan berbagai fitur canggih.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 items-center">
+                <!-- Dark Mode Toggle -->
+                <button onclick="toggleDarkMode()" id="darkModeBtn"
+                class="flex items-center gap-1.5 px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg transition-colors font-medium text-xs md:text-sm"
+                title="Toggle Dark Mode">
+                <i data-lucide="moon" class="w-4 h-4" id="darkIcon"></i>
+                <span class="hidden sm:inline">Mode Gelap</span>
+            </button>
+
+            <!-- Undo / Redo -->
+            <div class="flex gap-0.5 bg-slate-100 dark:bg-slate-700 rounded-lg p-0.5">
+                <button onclick="handleUndo()" id="undoBtn"
+                class="p-2 text-slate-500 dark:text-slate-300 hover:text-slate-700 dark:hover:text-white hover:bg-white dark:hover:bg-slate-600 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                title="Undo (Ctrl+Z)" disabled>
+                <i data-lucide="undo-2" class="w-4 h-4"></i>
+            </button>
+            <button onclick="handleRedo()" id="redoBtn"
+            class="p-2 text-slate-500 dark:text-slate-300 hover:text-slate-700 dark:hover:text-white hover:bg-white dark:hover:bg-slate-600 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            title="Redo (Ctrl+Y)" disabled>
+            <i data-lucide="redo-2" class="w-4 h-4"></i>
         </button>
-        <button 
-          onclick="openClearConfirm()"
-          class="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium text-sm"
-        >
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-          Kosongkan
-        </button>
-      </div>
     </div>
 
-    <!-- Kontrol Utama -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6">
-      <div class="flex flex-col md:flex-row justify-between gap-4 mb-6 items-start md:items-center">
-        
-        <div class="flex flex-wrap items-center gap-3">
-          <button 
-            onclick="handleShuffleRows()"
-            class="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-semibold shadow-sm text-sm md:text-base"
-          >
-            <i data-lucide="shuffle" class="w-4.5 h-4.5"></i>
-            Acak Baris (Semua Kolom)
-          </button>
-          <button 
-            onclick="handleShuffleColumns()"
-            class="flex items-center gap-2 px-5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition-colors font-semibold text-sm md:text-base"
-          >
-            <i data-lucide="shuffle" class="w-4.5 h-4.5"></i>
-            Acak Urutan Kolom
-          </button>
-          
-          <label class="flex items-center gap-2 ml-2 cursor-pointer text-sm text-slate-700 font-medium select-none">
-            <input 
-              type="checkbox" 
-              id="hasHeaderCheckbox"
-              checked
-              onchange="toggleHeader(this.checked)"
-              class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
-            />
-            Baris 1 adalah Header
-          </label>
-        </div>
+    <button onclick="openPasteModal()"
+    class="flex items-center gap-1.5 px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg transition-colors font-medium text-xs md:text-sm">
+    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+    <span class="hidden sm:inline">Paste Excel</span>
+</button>
+<button onclick="openClearConfirm()"
+class="flex items-center gap-1.5 px-3 py-2 bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 rounded-lg transition-colors font-medium text-xs md:text-sm">
+<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+<span class="hidden sm:inline">Kosongkan</span>
+</button>
+</div>
+</div>
 
-        <button 
-          id="copyBtn"
-          onclick="handleCopyData()"
-          class="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg transition-colors font-semibold shadow-sm"
-        >
-          <i id="copyIcon" data-lucide="copy" class="w-4.5 h-4.5"></i>
-          <span id="copyText">Salin Hasil</span>
+<!-- Statistik Cepat -->
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-3 text-center transition-colors">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Total Baris</p>
+        <p class="text-lg font-bold text-slate-800 dark:text-white" id="statRows">5</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-3 text-center transition-colors">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Total Kolom</p>
+        <p class="text-lg font-bold text-slate-800 dark:text-white" id="statCols">2</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-3 text-center transition-colors">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Data Baris</p>
+        <p class="text-lg font-bold text-slate-800 dark:text-white" id="statDataRows">4</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-3 text-center transition-colors">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Sel Terisi</p>
+        <p class="text-lg font-bold text-slate-800 dark:text-white" id="statFilled">8</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-3 text-center transition-colors">
+        <p class="text-xs text-slate-500 dark:text-slate-400">History</p>
+        <p class="text-lg font-bold text-slate-800 dark:text-white" id="statHistory">0</p>
+    </div>
+</div>
+
+<!-- Kontrol Utama -->
+<div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 md:p-6 transition-colors">
+    <div class="flex flex-col md:flex-row justify-between gap-3 mb-5 items-start md:items-center flex-wrap">
+
+        <div class="flex flex-wrap items-center gap-2">
+            <button onclick="handleShuffleRows()"
+            class="flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all font-semibold shadow-sm text-xs md:text-sm hover:shadow-md active:scale-95">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+            Acak Semua Baris
         </button>
-      </div>
+        <button onclick="handleShuffleColumns()"
+        class="flex items-center gap-1.5 px-4 py-2.5 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-lg transition-all font-semibold text-xs md:text-sm hover:shadow-sm active:scale-95 border border-indigo-200 dark:border-indigo-700">
+        <i data-lucide="columns-3" class="w-4 h-4"></i>
+        Acak Urutan Kolom
+    </button>
 
-      <!-- Area Tabel -->
-      <div class="overflow-x-auto border border-slate-200 rounded-xl rounded-br-none">
-        <table class="w-full text-left border-collapse min-w-max">
-          <tbody id="tableBody">
+    <label class="flex items-center gap-2 ml-1 cursor-pointer text-xs md:text-sm text-slate-700 dark:text-slate-300 font-medium select-none bg-slate-100 dark:bg-slate-700 px-3 py-2 rounded-lg">
+        <input type="checkbox" id="hasHeaderCheckbox" checked onchange="toggleHeader(this.checked)"
+        class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer" />
+        Baris 1 = Header
+    </label>
+</div>
+
+<div class="flex flex-wrap gap-2">
+    <!-- Tombol Ekspor -->
+    <div class="relative" id="exportDropdown">
+        <button onclick="toggleExportDropdown()"
+        class="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-50 dark:bg-emerald-900/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-lg transition-all font-semibold text-xs md:text-sm border border-emerald-200 dark:border-emerald-700">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        Ekspor
+        <i data-lucide="chevron-down" class="w-3 h-3"></i>
+    </button>
+    <div id="exportMenu" class="hidden absolute right-0 top-full mt-1 bg-white dark:bg-slate-700 rounded-lg shadow-lg border border-slate-200 dark:border-slate-600 z-40 min-w-[180px] py-1">
+        <button onclick="handleExportCSV()" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Ekspor CSV
+        </button>
+        <button onclick="handleExportTSV()" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Ekspor TSV (Excel)
+        </button>
+        <button onclick="handleExportJSON()" class="w-full text-left px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <i data-lucide="braces" class="w-3.5 h-3.5"></i> Ekspor JSON
+        </button>
+    </div>
+</div>
+
+<button id="copyBtn" onclick="handleCopyData()"
+class="flex items-center gap-1.5 px-4 py-2.5 bg-slate-800 dark:bg-slate-600 hover:bg-slate-900 dark:hover:bg-slate-500 text-white rounded-lg transition-all font-semibold shadow-sm text-xs md:text-sm">
+<i id="copyIcon" data-lucide="copy" class="w-4 h-4"></i>
+<span id="copyText">Salin Hasil</span>
+</button>
+</div>
+</div>
+
+<!-- Pencarian -->
+<div class="mb-3 relative">
+    <input type="text" id="searchInput" oninput="handleSearch()"
+    placeholder="🔍 Cari data di tabel... (tekan Esc untuk reset)"
+    class="w-full px-4 py-2.5 pl-10 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-colors"
+    />
+    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+    <span id="searchCount" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs text-blue-600 dark:text-blue-400 font-medium bg-blue-50 dark:bg-blue-900/50 px-2 py-0.5 rounded-full"></span>
+</div>
+
+<!-- Area Tabel -->
+<div class="overflow-x-auto border border-slate-200 dark:border-slate-600 rounded-xl shadow-sm" id="tableWrapper">
+    <table class="w-full text-left border-collapse min-w-max">
+        <tbody id="tableBody">
             <!-- Data akan di-render di sini oleh JavaScript -->
-          </tbody>
-        </table>
-      </div>
-      
-      <!-- Tombol Tambah Baris & Tambah Kolom Kustom -->
-      <div class="flex justify-between items-center mt-3">
-        <button 
-          onclick="handleAddRow()"
-          class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors border border-blue-200 hover:border-blue-300"
-        >
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          Tambah Baris (Isian Baru)
-        </button>
-        
-        <button 
-          onclick="openAddColModal()"
-          class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors border border-blue-200 hover:border-blue-300"
-        >
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          Tambah Kolom Baru
-        </button>
-      </div>
+        </tbody>
+    </table>
+</div>
+<div id="emptyState" class="hidden text-center py-10 text-slate-400 dark:text-slate-500">
+    <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-2 opacity-50"></i>
+    <p class="text-sm">Tabel kosong. Tambahkan baris atau paste data dari Excel.</p>
+</div>
 
-    </div>
+<!-- Tombol Tambah Baris & Tambah Kolom -->
+<div class="flex flex-wrap justify-between items-center mt-3 gap-2">
+    <div class="flex gap-2 flex-wrap">
+        <button onclick="handleAddRow()"
+        class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors border border-blue-200 dark:border-blue-700">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        Tambah Baris
+    </button>
+    <button onclick="handleDuplicateRow()"
+    class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-lg transition-colors border border-purple-200 dark:border-purple-700"
+    title="Duplikat baris terakhir">
+    <i data-lucide="copy-plus" class="w-4 h-4"></i>
+    Duplikat Baris
+</button>
+<button onclick="openAddColModal()"
+class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors border border-blue-200 dark:border-blue-700">
+<i data-lucide="plus" class="w-4 h-4"></i>
+Tambah Kolom
+</button>
+</div>
+<button onclick="handleResetDefault()"
+class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-lg transition-colors border border-amber-200 dark:border-amber-700">
+<i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+Reset Default
+</button>
+</div>
+</div>
 
-    <!-- Panduan Singkat -->
-    <div class="bg-blue-50/50 rounded-xl p-4 border border-blue-100 flex gap-3 text-sm text-blue-800">
-      <i data-lucide="alert-circle" class="shrink-0 text-blue-500 w-5 h-5"></i>
-      <div class="space-y-1">
-        <p><strong>Panduan Penggunaan:</strong></p>
-        <ul class="list-disc list-inside space-y-1 text-blue-700">
-          <li>Isian default dimulai dengan kolom <strong>Nama</strong> dan <strong>NISN</strong>. Anda bisa langsung mengetik isinya pada kotak-kotak tabel.</li>
-          <li>Gunakan tombol <strong>"Tambah Kolom Baru"</strong> untuk menginput nama kolom tambahan (misal: "Kelas", "Keterangan", "No HP").</li>
-          <li>Arahkan kursor Anda ke kolom header teratas untuk menampilkan tombol acak vertikal (mengacak hanya isian di kolom tersebut tanpa memengaruhi kolom sebelahnya).</li>
+<!-- Panduan Singkat -->
+<div class="bg-blue-50/50 dark:bg-blue-900/20 rounded-xl p-4 border border-blue-100 dark:border-blue-800 flex gap-3 text-sm text-blue-800 dark:text-blue-300 transition-colors">
+    <i data-lucide="alert-circle" class="shrink-0 text-blue-500 dark:text-blue-400 w-5 h-5"></i>
+    <div class="space-y-1">
+        <p><strong>Tips & Trik:</strong></p>
+        <ul class="list-disc list-inside space-y-0.5 text-blue-700 dark:text-blue-400 text-xs md:text-sm">
+            <li>Gunakan <strong>Ctrl+Z</strong> untuk undo dan <strong>Ctrl+Y</strong> untuk redo setelah mengacak.</li>
+            <li>Drag ikon <strong>≡</strong> di kiri setiap baris untuk menyusun ulang secara manual.</li>
+            <li>Hover header kolom untuk melihat tombol <strong>acak per kolom</strong> dan hapus kolom.</li>
+            <li>Gunakan fitur <strong>pencarian</strong> untuk menemukan data spesifik dengan cepat.</li>
+            <li>Klik <strong>Ekspor</strong> untuk menyimpan data sebagai CSV, TSV, atau JSON.</li>
         </ul>
-      </div>
     </div>
+</div>
+</div>
 
-  </div>
-
-  <!-- Modal Tambah Kolom Kustom -->
-  <div id="addColModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
-      <h2 class="text-lg font-bold mb-2 text-slate-900">Tambah Kolom Baru</h2>
-      <p class="text-sm text-slate-500 mb-4">
-        Masukkan nama header untuk kolom baru Anda (misal: Kelas, Absen, Nilai).
-      </p>
-      <input
-        type="text"
-        id="newColNameInput"
-        placeholder="Nama Kolom Baru"
-        class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none mb-4"
-      />
-      <div class="flex justify-end gap-2">
-        <button 
-          onclick="closeAddColModal()"
-          class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors text-sm"
-        >
-          Batal
-        </button>
-        <button 
-          onclick="handleAddColumn()"
-          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm font-medium"
-        >
-          Tambah Kolom
-        </button>
-      </div>
+<!-- Modal Tambah Kolom Kustom -->
+<div id="addColModal" class="fixed inset-0 bg-slate-900/60 hidden flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in transition-colors">
+        <h2 class="text-lg font-bold mb-2 text-slate-900 dark:text-white">Tambah Kolom Baru</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Masukkan nama header untuk kolom baru Anda.</p>
+        <input type="text" id="newColNameInput" placeholder="Nama Kolom Baru"
+        class="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none mb-4 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm" />
+        <div class="flex justify-end gap-2">
+            <button onclick="closeAddColModal()"
+            class="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-sm">Batal</button>
+            <button onclick="handleAddColumn()"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm font-medium">Tambah Kolom</button>
+        </div>
     </div>
-  </div>
+</div>
 
-  <!-- Modal Konfirmasi Kosongkan Data -->
-  <div id="clearConfirmModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
-      <h2 class="text-lg font-bold text-slate-900 mb-2">Hapus Semua Data?</h2>
-      <p class="text-sm text-slate-500 mb-6">
-        Tindakan ini akan mengosongkan semua isian tabel Anda kembali ke default.
-      </p>
-      <div class="flex justify-end gap-2">
-        <button 
-          onclick="closeClearConfirm()"
-          class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors text-sm"
-        >
-          Batal
-        </button>
-        <button 
-          onclick="handleClearData()"
-          class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm font-medium"
-        >
-          Ya, Bersihkan
-        </button>
-      </div>
+<!-- Modal Konfirmasi Kosongkan Data -->
+<div id="clearConfirmModal" class="fixed inset-0 bg-slate-900/60 hidden flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-sm w-full p-6 animate-fade-in transition-colors">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Hapus Semua Data?</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Tindakan ini akan mengosongkan semua isian tabel. Data tidak dapat dikembalikan.</p>
+        <div class="flex justify-end gap-2">
+            <button onclick="closeClearConfirm()"
+            class="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-sm">Batal</button>
+            <button onclick="handleClearData()"
+            class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm font-medium">Ya, Bersihkan</button>
+        </div>
     </div>
-  </div>
+</div>
 
-  <!-- Modal Paste Data -->
-  <div id="pasteModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6">
-      <h2 class="text-lg font-bold mb-2 text-slate-900">Paste Data Tabel</h2>
-      <p class="text-sm text-slate-500 mb-4">
-        Salin data dari Excel atau Google Sheets, lalu paste (Ctrl+V / Cmd+V) di kotak bawah ini.
-      </p>
-      <textarea
-        id="pasteInput"
-        class="w-full h-48 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm font-mono whitespace-pre"
-        placeholder="Contoh:&#10;Nama&#9;NISN&#10;Budi&#9;00812345&#10;Siti&#9;00923456"
-      ></textarea>
-      <div class="flex justify-end gap-2 mt-4">
-        <button 
-          onclick="closePasteModal()"
-          class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors text-sm"
-        >
-          Batal
-        </button>
-        <button 
-          onclick="handlePasteProcess()"
-          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm font-medium"
-        >
-          Terapkan Data
-        </button>
-      </div>
+<!-- Modal Paste Data -->
+<div id="pasteModal" class="fixed inset-0 bg-slate-900/60 hidden flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full p-6 animate-fade-in transition-colors">
+        <h2 class="text-lg font-bold mb-2 text-slate-900 dark:text-white">Paste Data Tabel</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
+            Salin data dari Excel / Google Sheets, lalu paste di sini. Kolom otomatis terdeteksi dari <strong>Tab</strong>.
+        </p>
+        <textarea id="pasteInput"
+        class="w-full h-44 p-3 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm font-mono whitespace-pre bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 resize-y"
+    placeholder="Contoh:&#10;Nama&#9;NISN&#9;Kelas&#10;Budi&#9;00812345&#9;X-A&#10;Siti&#9;00923456&#9;X-B"></textarea>
+    <div class="flex justify-between items-center mt-3">
+        <span class="text-xs text-slate-400 dark:text-slate-500" id="pastePreview">Belum ada data</span>
+        <div class="flex gap-2">
+            <button onclick="closePasteModal()"
+            class="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-sm">Batal</button>
+            <button onclick="handlePasteProcess()"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm font-medium">Terapkan Data</button>
+        </div>
     </div>
-  </div>
+</div>
+</div>
 
-  <!-- LOGIC JAVASCRIPT -->
-  <script>
-    // State Awal Data Tabel (Array 2D)
-    let data = [
-      ['Nama', 'NISN'],
-      ['Ahmad Fauzi', '0081234567'],
-      ['Siti Aminah', '0092345678'],
-      ['Budi Santoso', '0073456789'],
-      ['Riana Putri', '0084567890']
-    ];
+<!-- LOGIC JAVASCRIPT -->
+<script>
+    (function() {
+        // ==================== STATE ====================
+        let data = [
+            ['Nama', 'NISN'],
+            ['Ahmad Fauzi', '0081234567'],
+            ['Siti Aminah', '0092345678'],
+            ['Budi Santoso', '0073456789'],
+            ['Riana Putri', '0084567890']
+        ];
 
-    let hasHeader = true;
+        let hasHeader = true;
+        let darkMode = false;
 
-    // Inisialisasi Pertama
-    window.onload = function() {
-      renderTable();
-      lucide.createIcons();
-      
-      // Tambahkan event Enter pada input kolom baru
-      document.getElementById('newColNameInput').addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') {
-          handleAddColumn();
+        // Undo/Redo System
+        const MAX_HISTORY = 100;
+        let historyStack = [];
+        let historyIndex = -1;
+
+        // Search state
+        let searchQuery = '';
+        let filteredRowIndices = null; // null = no filter, array = filtered row indices
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            // Load dark mode preference
+            const savedDark = localStorage.getItem('darkMode');
+            if (savedDark === 'true') {
+                darkMode = true;
+                document.documentElement.classList.add('dark');
+            }
+
+            pushHistory(); // Simpan state awal
+            renderTable();
+            updateStats();
+            lucide.createIcons();
+            updateDarkModeUI();
+            initDragAndDrop();
+            setupKeyboardShortcuts();
+            setupPastePreview();
+
+            // Event listener untuk modal Enter key
+            document.getElementById('newColNameInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') handleAddColumn();
+            });
+
+            // Close export dropdown on outside click
+            document.addEventListener('click', function(e) {
+                const exportDropdown = document.getElementById('exportDropdown');
+                if (exportDropdown && !exportDropdown.contains(e.target)) {
+                    document.getElementById('exportMenu').classList.add('hidden');
+                }
+            });
+
+            // Search Esc key
+            document.getElementById('searchInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    this.value = '';
+                    handleSearch();
+                    this.blur();
+                }
+            });
         }
-      });
-    };
 
-    // Fungsi Render Tabel secara Dinamis
-    function renderTable() {
-      const tbody = document.getElementById('tableBody');
-      tbody.innerHTML = '';
-
-      data.forEach((row, rowIndex) => {
-        const tr = document.createElement('tr');
-        const isHeaderRow = hasHeader && rowIndex === 0;
-
-        // Terapkan class baris berdasarkan status header
-        tr.className = `group border-b border-slate-200 last:border-0 ${
-          isHeaderRow 
-            ? 'bg-slate-100 font-semibold sticky top-0 z-10' 
-            : 'bg-white hover:bg-blue-50/50'
-        }`;
-
-        // 1. Kolom Aksi Hapus Baris (Paling Kiri)
-        const tdAction = document.createElement('td');
-        tdAction.className = "p-0 w-8 border-r border-slate-200 bg-slate-50 text-center select-none";
-        
-        const deleteRowBtn = document.createElement('button');
-        deleteRowBtn.onclick = () => handleRemoveRow(rowIndex);
-        deleteRowBtn.className = "p-1.5 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity";
-        deleteRowBtn.title = "Hapus Baris";
-        deleteRowBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>`;
-        
-        tdAction.appendChild(deleteRowBtn);
-        tr.appendChild(tdAction);
-
-        // 2. Loop Sel Data
-        row.forEach((cellValue, colIndex) => {
-          const tdCell = document.createElement('td');
-          tdCell.className = "p-0 border-r border-slate-200 relative";
-
-          // Input field untuk masing-masing sel
-          const input = document.createElement('input');
-          input.type = "text";
-          input.value = cellValue;
-          input.oninput = (e) => handleCellChange(rowIndex, colIndex, e.target.value);
-          input.className = `w-full p-3 bg-transparent outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset focus:z-20 relative text-sm ${
-            isHeaderRow ? 'font-semibold text-slate-800' : 'text-slate-600'
-          }`;
-          input.placeholder = rowIndex === 0 ? "Nama Kolom" : `Isian ${rowIndex}, ${colIndex + 1}`;
-
-          tdCell.appendChild(input);
-
-          // 3. Tombol Kontrol Kolom (Hanya muncul di Baris Pertama/Header saat Hover)
-          if (rowIndex === 0) {
-            const controlsDiv = document.createElement('div');
-            controlsDiv.className = "absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-30 bg-white/80 p-0.5 rounded-md backdrop-blur-sm shadow-sm border border-slate-100";
-            
-            // Tombol Acak Vertikal (Kolom Ini Saja)
-            const shuffleColBtn = document.createElement('button');
-            shuffleColBtn.onclick = () => handleShuffleColumnData(colIndex);
-            shuffleColBtn.className = "p-1 text-slate-400 hover:text-blue-600 rounded hover:bg-slate-100 transition-colors";
-            shuffleColBtn.title = "Acak isi kolom ini saja";
-            shuffleColBtn.innerHTML = `<i data-lucide="shuffle" class="w-3 h-3"></i>`;
-
-            // Tombol Hapus Kolom
-            const deleteColBtn = document.createElement('button');
-            deleteColBtn.onclick = () => handleRemoveColumn(colIndex);
-            deleteColBtn.className = "p-1 text-slate-400 hover:text-red-600 rounded hover:bg-slate-100 transition-colors";
-            deleteColBtn.title = "Hapus Kolom";
-            deleteColBtn.innerHTML = `<i data-lucide="trash-2" class="w-3 h-3"></i>`;
-
-            controlsDiv.appendChild(shuffleColBtn);
-            controlsDiv.appendChild(deleteColBtn);
-            tdCell.appendChild(controlsDiv);
-          }
-
-          tr.appendChild(tdCell);
-        });
-
-        tbody.appendChild(tr);
-      });
-
-      // Render ulang semua ikon Lucide agar ikon baru terdeteksi
-      lucide.createIcons();
-    }
-
-    // Fungsi Pengacak (Fisher-Yates)
-    function shuffleArray(array) {
-      let currentIndex = array.length, randomIndex;
-      const newArray = [...array];
-      while (currentIndex !== 0) {
-        randomIndex = Math.floor(Math.random() * currentIndex);
-        currentIndex--;
-        [newArray[currentIndex], newArray[randomIndex]] = [newArray[randomIndex], newArray[currentIndex]];
-      }
-      return newArray;
-    }
-
-    // Aksi: Acak Semua Baris
-    function handleShuffleRows() {
-      if (data.length <= 1) return;
-      const startIndex = hasHeader ? 1 : 0;
-      
-      const rowsToShuffle = data.slice(startIndex);
-      const shuffledRows = shuffleArray(rowsToShuffle);
-      
-      data = [...data.slice(0, startIndex), ...shuffledRows];
-      renderTable();
-    }
-
-    // Aksi: Acak Urutan Kolom
-    function handleShuffleColumns() {
-      if (data.length === 0 || data[0].length <= 1) return;
-
-      // Transpose data
-      const transposed = data[0].map((_, colIndex) => data.map(row => row[colIndex]));
-      
-      // Acak urutan transpose (kolom)
-      const shuffledTransposed = shuffleArray(transposed);
-      
-      // Transpose kembali ke bentuk awal
-      data = shuffledTransposed[0].map((_, colIndex) => shuffledTransposed.map(row => row[colIndex]));
-      renderTable();
-    }
-
-    // Aksi: Acak Satu Kolom Saja secara Vertikal
-    function handleShuffleColumnData(colIndex) {
-      if (data.length <= 1) return;
-      const startIndex = hasHeader ? 1 : 0;
-
-      // Tarik data dari kolom terpilih
-      const colData = [];
-      for (let i = startIndex; i < data.length; i++) {
-        colData.push(data[i][colIndex]);
-      }
-
-      // Acak data kolom tersebut
-      const shuffledColData = shuffleArray(colData);
-
-      // Kembalikan ke susunan tabel utama
-      for (let i = startIndex; i < data.length; i++) {
-        data[i][colIndex] = shuffledColData[i - startIndex];
-      }
-
-      renderTable();
-    }
-
-    // Handler Perubahan Nilai Sel
-    function handleCellChange(rowIndex, colIndex, value) {
-      data[rowIndex][colIndex] = value;
-    }
-
-    // Menangani toggle checkbox "Baris 1 adalah Header"
-    function toggleHeader(isChecked) {
-      hasHeader = isChecked;
-      renderTable();
-    }
-
-    // Aksi: Tambah Baris Baru
-    function handleAddRow() {
-      const numCols = data.length > 0 ? data[0].length : 2;
-      data.push(Array(numCols).fill(''));
-      renderTable();
-    }
-
-    // Aksi: Tambah Kolom Baru Kustom
-    function handleAddColumn() {
-      const inputVal = document.getElementById('newColNameInput').value.trim();
-      const columnName = inputVal || `Kolom ${data[0].length + 1}`;
-      
-      data = data.map((row, rowIndex) => {
-        if (rowIndex === 0) {
-          return [...row, columnName];
+        // ==================== HISTORY MANAGEMENT ====================
+        function pushHistory() {
+            // Hapus history setelah index saat ini (jika ada redo yang tertimpa)
+            if (historyIndex < historyStack.length - 1) {
+                historyStack = historyStack.slice(0, historyIndex + 1);
+            }
+            // Deep copy data
+            const snapshot = JSON.parse(JSON.stringify({ data, hasHeader }));
+            historyStack.push(snapshot);
+            // Batasi ukuran history
+            if (historyStack.length > MAX_HISTORY) {
+                historyStack.shift();
+            } else {
+                historyIndex++;
+            }
+            updateUndoRedoButtons();
+            updateStats();
         }
-        return [...row, ''];
-      });
 
-      closeAddColModal();
-      renderTable();
-    }
+        function handleUndo() {
+            if (historyIndex <= 0) return;
+            historyIndex--;
+            restoreFromHistory();
+            showToast('Undo berhasil', 'info');
+        }
 
-    // Aksi: Hapus Baris
-    function handleRemoveRow(rowIndex) {
-      data = data.filter((_, i) => i !== rowIndex);
-      renderTable();
-    }
+        function handleRedo() {
+            if (historyIndex >= historyStack.length - 1) return;
+            historyIndex++;
+            restoreFromHistory();
+            showToast('Redo berhasil', 'info');
+        }
 
-    // Aksi: Hapus Kolom
-    function handleRemoveColumn(colIndex) {
-      data = data.map(row => row.filter((_, i) => i !== colIndex));
-      renderTable();
-    }
+        function restoreFromHistory() {
+            const snapshot = historyStack[historyIndex];
+            data = JSON.parse(JSON.stringify(snapshot.data));
+            hasHeader = snapshot.hasHeader;
+            document.getElementById('hasHeaderCheckbox').checked = hasHeader;
+            searchQuery = '';
+            filteredRowIndices = null;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchCount').classList.add('hidden');
+            renderTable();
+            updateStats();
+            updateUndoRedoButtons();
+            lucide.createIcons();
+            initDragAndDrop();
+        }
 
-    // Aksi: Kosongkan Seluruh Data
-    function handleClearData() {
-      data = [
-        ['Nama', 'NISN'],
-        ['', '']
-      ];
-      closeClearConfirm();
-      renderTable();
-    }
+        function updateUndoRedoButtons() {
+            const undoBtn = document.getElementById('undoBtn');
+            const redoBtn = document.getElementById('redoBtn');
+            if (historyIndex <= 0) {
+                undoBtn.disabled = true;
+            } else {
+                undoBtn.disabled = false;
+            }
+            if (historyIndex >= historyStack.length - 1) {
+                redoBtn.disabled = true;
+            } else {
+                redoBtn.disabled = false;
+            }
+            document.getElementById('statHistory').textContent = historyIndex;
+        }
 
-    // Aksi: Tempel Data (Paste dari Excel)
-    function handlePasteProcess() {
-      const pasteInput = document.getElementById('pasteInput').value;
-      if (!pasteInput.trim()) return;
+        // ==================== RENDER TABLE ====================
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
 
-      const rows = pasteInput.trim().split('\n');
-      data = rows.map(row => {
-        if (row.includes('\t')) return row.split('\t');
-        return row.split(',');
-      });
+            // Tentukan baris yang akan dirender
+            let rowsToRender = data;
+            let rowIndexMap = null; // mapping dari rendered index ke data index
+            if (filteredRowIndices !== null && searchQuery) {
+                rowsToRender = filteredRowIndices.map(i => data[i]);
+                rowIndexMap = filteredRowIndices;
+            }
 
-      closePasteModal();
-      renderTable();
-    }
+            if (rowsToRender.length === 0 && data.length > 0 && searchQuery) {
+                // Tidak ada hasil pencarian
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="99" class="p-8 text-center text-slate-400 dark:text-slate-500">
+                            <i data-lucide="search-x" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                            <p class="text-sm">Tidak ada data yang cocok dengan "<strong>${escapeHtml(searchQuery)}</strong>"</p>
+                        </td>
+                    </tr>`;
+                lucide.createIcons();
+                emptyState.classList.add('hidden');
+                document.getElementById('tableWrapper').classList.remove('hidden');
+                return;
+            }
 
-    // Aksi: Salin Data (Format TSV Excel-Friendly)
-    function handleCopyData() {
-      const tsvData = data.map(row => row.join('\t')).join('\n');
-      
-      const textArea = document.createElement("textarea");
-      textArea.value = tsvData;
-      document.body.appendChild(textArea);
-      textArea.select();
+            if (data.length === 0 || (data.length === 1 && data[0].length === 0)) {
+                document.getElementById('tableWrapper').classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            document.getElementById('tableWrapper').classList.remove('hidden');
+            emptyState.classList.add('hidden');
 
-      try {
-        document.execCommand('copy');
-        
-        // Animasi UI sukses menyalin
-        const copyBtn = document.getElementById('copyBtn');
-        const copyText = document.getElementById('copyText');
-        const copyIcon = document.getElementById('copyIcon');
+            rowsToRender.forEach((row, renderRowIndex) => {
+                const actualRowIndex = rowIndexMap ? rowIndexMap[renderRowIndex] : renderRowIndex;
+                const tr = document.createElement('tr');
+                const isHeaderRow = hasHeader && actualRowIndex === 0;
 
-        copyBtn.className = "flex items-center gap-2 px-5 py-2.5 bg-green-100 text-green-700 rounded-lg transition-colors font-semibold shadow-sm";
-        copyText.textContent = "Tersalin!";
-        copyIcon.setAttribute('data-lucide', 'check');
-        lucide.createIcons();
+                tr.className =
+                    `group border-b border-slate-200 dark:border-slate-600 last:border-0 transition-colors ${
+                    isHeaderRow
+                        ? 'bg-slate-100 dark:bg-slate-700 font-semibold sticky top-0 z-10'
+                        : 'bg-white dark:bg-slate-800 hover:bg-blue-50/60 dark:hover:bg-blue-900/20'
+                }`;
+                tr.setAttribute('data-row-index', actualRowIndex);
 
-        setTimeout(() => {
-          copyBtn.className = "flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg transition-colors font-semibold shadow-sm";
-          copyText.textContent = "Salin Hasil";
-          copyIcon.setAttribute('data-lucide', 'copy');
-          lucide.createIcons();
-        }, 2000);
+                // Kolom Drag Handle
+                const tdDrag = document.createElement('td');
+                tdDrag.className =
+                    'p-0 w-8 border-r border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-750 text-center select-none drag-handle';
+                tdDrag.innerHTML =
+                    '<span class="text-slate-300 dark:text-slate-500 text-lg leading-none cursor-grab select-none">≡</span>';
+                if (isHeaderRow && hasHeader) {
+                    tdDrag.innerHTML =
+                        '<span class="text-slate-300 dark:text-slate-500 text-xs">🔒</span>';
+                    tdDrag.className = tdDrag.className.replace('drag-handle', '');
+                }
+                tr.appendChild(tdDrag);
 
-      } catch (err) {
-        console.error('Gagal menyalin data', err);
-      }
-      document.body.removeChild(textArea);
-    }
+                // Kolom Aksi Hapus Baris
+                const tdAction = document.createElement('td');
+                tdAction.className =
+                    'p-0 w-8 border-r border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-750 text-center select-none';
+                if (!isHeaderRow || !hasHeader) {
+                    const deleteRowBtn = document.createElement('button');
+                    deleteRowBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        handleRemoveRow(actualRowIndex);
+                    };
+                    deleteRowBtn.className =
+                        'p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity';
+                    deleteRowBtn.title = 'Hapus Baris';
+                    deleteRowBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+                    tdAction.appendChild(deleteRowBtn);
+                }
+                tr.appendChild(tdAction);
 
-    // ---- Pengendali Modal ----
-    function openAddColModal() {
-      document.getElementById('addColModal').classList.remove('hidden');
-      document.getElementById('newColNameInput').focus();
-    }
-    function closeAddColModal() {
-      document.getElementById('addColModal').classList.add('hidden');
-      document.getElementById('newColNameInput').value = '';
-    }
+                // Kolom Data
+                row.forEach((cellValue, colIndex) => {
+                    const tdCell = document.createElement('td');
+                    tdCell.className = 'p-0 border-r border-slate-200 dark:border-slate-600 relative';
 
-    function openClearConfirm() {
-      document.getElementById('clearConfirmModal').classList.remove('hidden');
-    }
-    function closeClearConfirm() {
-      document.getElementById('clearConfirmModal').classList.add('hidden');
-    }
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = cellValue;
+                    input.setAttribute('data-row', actualRowIndex);
+                    input.setAttribute('data-col', colIndex);
+                    input.oninput = (e) => handleCellChange(actualRowIndex, colIndex, e.target
+                        .value);
+                    input.onfocus = () => {
+                        input.closest('tr')?.classList.add('ring-1', 'ring-blue-300',
+                            'dark:ring-blue-600');
+                    };
+                    input.onblur = () => {
+                        input.closest('tr')?.classList.remove('ring-1', 'ring-blue-300',
+                            'dark:ring-blue-600');
+                        pushHistory();
+                    };
+                    input.className =
+                        `w-full p-2.5 md:p-3 bg-transparent outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset focus:z-20 relative text-xs md:text-sm ${
+                        isHeaderRow
+                            ? 'font-semibold text-slate-800 dark:text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                    }`;
+                    input.placeholder = actualRowIndex === 0 ? 'Nama Kolom' :
+                        `Isian ${actualRowIndex}, ${colIndex + 1}`;
 
-    function openPasteModal() {
-      document.getElementById('pasteModal').classList.remove('hidden');
-      document.getElementById('pasteInput').focus();
-    }
-    function closePasteModal() {
-      document.getElementById('pasteModal').classList.add('hidden');
-      document.getElementById('pasteInput').value = '';
-    }
-  </script>
+                    // Highlight search match
+                    if (searchQuery && cellValue.toLowerCase().includes(searchQuery.toLowerCase())) {
+                        input.classList.add('bg-yellow-50', 'dark:bg-yellow-900/30');
+                    }
+
+                    tdCell.appendChild(input);
+
+                    // Tombol kontrol kolom (header only)
+                    if (actualRowIndex === 0 && hasHeader) {
+                        const controlsDiv = document.createElement('div');
+                        controlsDiv.className =
+                            'absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-30 bg-white/90 dark:bg-slate-700/90 p-0.5 rounded-md backdrop-blur-sm shadow-sm border border-slate-100 dark:border-slate-600';
+
+                        const shuffleColBtn = document.createElement('button');
+                        shuffleColBtn.onclick = (e) => {
+                            e.stopPropagation();
+                            handleShuffleColumnData(colIndex);
+                        };
+                        shuffleColBtn.className =
+                            'p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors';
+                        shuffleColBtn.title = 'Acak isi kolom ini saja';
+                        shuffleColBtn.innerHTML = '<i data-lucide="shuffle" class="w-3 h-3"></i>';
+
+                        const deleteColBtn = document.createElement('button');
+                        deleteColBtn.onclick = (e) => {
+                            e.stopPropagation();
+                            handleRemoveColumn(colIndex);
+                        };
+                        deleteColBtn.className =
+                            'p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors';
+                        deleteColBtn.title = 'Hapus Kolom';
+                        deleteColBtn.innerHTML = '<i data-lucide="trash-2" class="w-3 h-3"></i>';
+
+                        controlsDiv.appendChild(shuffleColBtn);
+                        controlsDiv.appendChild(deleteColBtn);
+                        tdCell.appendChild(controlsDiv);
+                    }
+
+                    tr.appendChild(tdCell);
+                });
+
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+            initDragAndDrop();
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ==================== DRAG & DROP ====================
+        function initDragAndDrop() {
+            const tbody = document.getElementById('tableBody');
+            // Destroy existing Sortable instance if any
+            if (tbody._sortable) {
+                tbody._sortable.destroy();
+            }
+            const startIndex = hasHeader ? 1 : 0;
+            const sortable = new Sortable(tbody, {
+                animation: 200,
+                handle: '.drag-handle',
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                filter: 'tr[data-row-index="0"]', // Jangan drag header
+                onEnd: function(evt) {
+                    const oldIndex = parseInt(evt.item.getAttribute('data-row-index'));
+                    const newIndex = startIndex + evt.newIndex;
+                    if (oldIndex === newIndex) return;
+                    // Pindahkan data
+                    const movedRow = data.splice(oldIndex, 1)[0];
+                    data.splice(newIndex, 0, movedRow);
+                    pushHistory();
+                    renderTable();
+                    updateStats();
+                    showToast('Baris dipindahkan', 'info');
+                },
+            });
+            tbody._sortable = sortable;
+        }
+
+        // ==================== SHUFFLE FUNCTIONS ====================
+        function shuffleArray(array) {
+            let currentIndex = array.length,
+                randomIndex;
+            const newArray = [...array];
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [newArray[currentIndex], newArray[randomIndex]] = [newArray[randomIndex], newArray[
+                    currentIndex]];
+            }
+            return newArray;
+        }
+
+        function handleShuffleRows() {
+            if (data.length <= 1) {
+                showToast('Data terlalu sedikit untuk diacak', 'warning');
+                return;
+            }
+            const startIndex = hasHeader ? 1 : 0;
+            const rowsToShuffle = data.slice(startIndex);
+            if (rowsToShuffle.length <= 1) {
+                showToast('Tidak cukup baris data untuk diacak', 'warning');
+                return;
+            }
+            const shuffledRows = shuffleArray(rowsToShuffle);
+            data = [...data.slice(0, startIndex), ...shuffledRows];
+            pushHistory();
+            renderTable();
+            updateStats();
+            // Animasi pada baris yang diacak
+            animateShuffledRows();
+            showToast(`${rowsToShuffle.length} baris berhasil diacak!`, 'success');
+        }
+
+        function animateShuffledRows() {
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.querySelectorAll('tr');
+            const startIndex = hasHeader ? 1 : 0;
+            rows.forEach((row, i) => {
+                if (i >= startIndex) {
+                    row.classList.add('row-flash');
+                    setTimeout(() => row.classList.remove('row-flash'), 800);
+                }
+            });
+        }
+
+        function handleShuffleColumns() {
+            if (data.length === 0 || data[0].length <= 1) {
+                showToast('Tidak cukup kolom untuk diacak', 'warning');
+                return;
+            }
+            const transposed = data[0].map((_, colIndex) => data.map(row => row[colIndex]));
+            const shuffledTransposed = shuffleArray(transposed);
+            data = shuffledTransposed[0].map((_, colIndex) => shuffledTransposed.map(row => row[colIndex]));
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast('Urutan kolom berhasil diacak!', 'success');
+        }
+
+        function handleShuffleColumnData(colIndex) {
+            if (data.length <= 1) return;
+            const startIndex = hasHeader ? 1 : 0;
+            const colData = [];
+            for (let i = startIndex; i < data.length; i++) {
+                colData.push(data[i][colIndex]);
+            }
+            if (colData.length <= 1) {
+                showToast('Tidak cukup data di kolom ini untuk diacak', 'warning');
+                return;
+            }
+            const shuffledColData = shuffleArray(colData);
+            for (let i = startIndex; i < data.length; i++) {
+                data[i][colIndex] = shuffledColData[i - startIndex];
+            }
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast(`Kolom "${data[0][colIndex]}" berhasil diacak vertikal`, 'success');
+        }
+
+        // ==================== CELL HANDLING ====================
+        function handleCellChange(rowIndex, colIndex, value) {
+            data[rowIndex][colIndex] = value;
+            // Update search count jika sedang mencari
+            if (searchQuery) {
+                updateSearchCount();
+            }
+            updateStats();
+        }
+
+        // ==================== HEADER TOGGLE ====================
+        function toggleHeader(isChecked) {
+            hasHeader = isChecked;
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast(isChecked ? 'Baris 1 dijadikan Header' : 'Header dinonaktifkan', 'info');
+        }
+
+        // ==================== ROW OPERATIONS ====================
+        function handleAddRow() {
+            const numCols = data.length > 0 ? data[0].length : 2;
+            data.push(Array(numCols).fill(''));
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast('Baris baru ditambahkan', 'success');
+            // Scroll ke bawah
+            setTimeout(() => {
+                const tbody = document.getElementById('tableBody');
+                const lastRow = tbody.querySelector('tr:last-child');
+                if (lastRow) lastRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        function handleDuplicateRow() {
+            const startIndex = hasHeader ? 1 : 0;
+            if (data.length <= startIndex) {
+                showToast('Tidak ada baris untuk diduplikasi', 'warning');
+                return;
+            }
+            const lastDataRow = data[data.length - 1];
+            data.push([...lastDataRow]);
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast('Baris terakhir diduplikasi', 'success');
+        }
+
+        function handleRemoveRow(rowIndex) {
+            if (data.length <= 1) {
+                showToast('Tidak bisa menghapus semua baris', 'warning');
+                return;
+            }
+            if (hasHeader && rowIndex === 0) {
+                showToast('Tidak bisa menghapus baris header', 'warning');
+                return;
+            }
+            data = data.filter((_, i) => i !== rowIndex);
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast('Baris dihapus', 'info');
+        }
+
+        // ==================== COLUMN OPERATIONS ====================
+        function handleAddColumn() {
+            const inputVal = document.getElementById('newColNameInput').value.trim();
+            const columnName = inputVal || `Kolom ${data[0].length + 1}`;
+            data = data.map((row, rowIndex) => {
+                if (rowIndex === 0 && hasHeader) {
+                    return [...row, columnName];
+                }
+                return [...row, ''];
+            });
+            closeAddColModal();
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast(`Kolom "${columnName}" ditambahkan`, 'success');
+        }
+
+        function handleRemoveColumn(colIndex) {
+            if (data[0].length <= 1) {
+                showToast('Tidak bisa menghapus semua kolom', 'warning');
+                return;
+            }
+            const colName = data[0][colIndex] || `Kolom ${colIndex + 1}`;
+            data = data.map(row => row.filter((_, i) => i !== colIndex));
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast(`Kolom "${colName}" dihapus`, 'info');
+        }
+
+        // ==================== CLEAR & RESET ====================
+        function handleClearData() {
+            data = [
+                ['Nama', 'NISN'],
+                ['', '']
+            ];
+            closeClearConfirm();
+            pushHistory();
+            searchQuery = '';
+            filteredRowIndices = null;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchCount').classList.add('hidden');
+            renderTable();
+            updateStats();
+            showToast('Data dikosongkan', 'info');
+        }
+
+        function handleResetDefault() {
+            data = [
+                ['Nama', 'NISN'],
+                ['Ahmad Fauzi', '0081234567'],
+                ['Siti Aminah', '0092345678'],
+                ['Budi Santoso', '0073456789'],
+                ['Riana Putri', '0084567890']
+            ];
+            hasHeader = true;
+            document.getElementById('hasHeaderCheckbox').checked = true;
+            searchQuery = '';
+            filteredRowIndices = null;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchCount').classList.add('hidden');
+            pushHistory();
+            renderTable();
+            updateStats();
+            showToast('Data dikembalikan ke default', 'success');
+        }
+
+        // ==================== PASTE DATA ====================
+        function handlePasteProcess() {
+            const pasteInput = document.getElementById('pasteInput').value;
+            if (!pasteInput.trim()) {
+                showToast('Tidak ada data yang ditempel', 'warning');
+                return;
+            }
+            const rows = pasteInput.trim().split('\n');
+            data = rows.map(row => {
+                if (row.includes('\t')) return row.split('\t');
+                // Fallback ke koma jika tidak ada tab
+                return row.split(',');
+            });
+            closePasteModal();
+            pushHistory();
+            searchQuery = '';
+            filteredRowIndices = null;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchCount').classList.add('hidden');
+            renderTable();
+            updateStats();
+            showToast(`${data.length} baris data berhasil diimpor!`, 'success');
+        }
+
+        function setupPastePreview() {
+            const pasteInput = document.getElementById('pasteInput');
+            const pastePreview = document.getElementById('pastePreview');
+            pasteInput.addEventListener('input', function() {
+                const lines = this.value.trim().split('\n').filter(l => l.trim());
+                if (lines.length === 0) {
+                    pastePreview.textContent = 'Belum ada data';
+                    return;
+                }
+                const cols = lines[0].includes('\t') ? lines[0].split('\t').length : lines[0].split(',')
+                    .length;
+                pastePreview.textContent =
+                    `Terdeteksi: ${lines.length} baris × ${cols} kolom | Format: ${lines[0].includes('\t') ? 'TSV (Tab)' : 'CSV (Koma)'}`;
+            });
+        }
+
+        // ==================== COPY DATA ====================
+        function handleCopyData() {
+            const tsvData = data.map(row => row.join('\t')).join('\n');
+            const textArea = document.createElement('textarea');
+            textArea.value = tsvData;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                const copyBtn = document.getElementById('copyBtn');
+                const copyText = document.getElementById('copyText');
+                const copyIcon = document.getElementById('copyIcon');
+                copyBtn.className =
+                    'flex items-center gap-1.5 px-4 py-2.5 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 rounded-lg transition-all font-semibold shadow-sm text-xs md:text-sm';
+                copyText.textContent = 'Tersalin!';
+                copyIcon.setAttribute('data-lucide', 'check');
+                lucide.createIcons();
+                showToast('Data berhasil disalin ke clipboard', 'success');
+                setTimeout(() => {
+                    copyBtn.className =
+                        'flex items-center gap-1.5 px-4 py-2.5 bg-slate-800 dark:bg-slate-600 hover:bg-slate-900 dark:hover:bg-slate-500 text-white rounded-lg transition-all font-semibold shadow-sm text-xs md:text-sm';
+                    copyText.textContent = 'Salin Hasil';
+                    copyIcon.setAttribute('data-lucide', 'copy');
+                    lucide.createIcons();
+                }, 2000);
+            } catch (err) {
+                showToast('Gagal menyalin data', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // ==================== EXPORT FUNCTIONS ====================
+        function toggleExportDropdown() {
+            const menu = document.getElementById('exportMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob(['\uFEFF' + content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function handleExportCSV() {
+            const csvData = data.map(row => row.map(cell => '"' + (cell || '').replace(/"/g, '""') + '"')
+                .join(',')).join('\n');
+            downloadFile(csvData, 'data-tabel.csv', 'text/csv;charset=utf-8');
+            showToast('Data diekspor sebagai CSV', 'success');
+            document.getElementById('exportMenu').classList.add('hidden');
+        }
+
+        function handleExportTSV() {
+            const tsvData = data.map(row => row.join('\t')).join('\n');
+            downloadFile(tsvData, 'data-tabel.tsv', 'text/tab-separated-values;charset=utf-8');
+            showToast('Data diekspor sebagai TSV (Excel compatible)', 'success');
+            document.getElementById('exportMenu').classList.add('hidden');
+        }
+
+        function handleExportJSON() {
+            const headers = hasHeader ? data[0] : data[0].map((_, i) => `Kolom_${i + 1}`);
+            const startIndex = hasHeader ? 1 : 0;
+            const jsonData = data.slice(startIndex).map(row => {
+                const obj = {};
+                headers.forEach((header, i) => {
+                    obj[header] = row[i] || '';
+                });
+                return obj;
+            });
+            const jsonStr = JSON.stringify(jsonData, null, 2);
+            downloadFile(jsonStr, 'data-tabel.json', 'application/json;charset=utf-8');
+            showToast('Data diekspor sebagai JSON', 'success');
+            document.getElementById('exportMenu').classList.add('hidden');
+        }
+
+        // ==================== SEARCH ====================
+        function handleSearch() {
+            searchQuery = document.getElementById('searchInput').value.trim();
+            if (!searchQuery) {
+                filteredRowIndices = null;
+                document.getElementById('searchCount').classList.add('hidden');
+            } else {
+                filteredRowIndices = [];
+                data.forEach((row, index) => {
+                    const rowStr = row.join(' ').toLowerCase();
+                    if (rowStr.includes(searchQuery.toLowerCase())) {
+                        filteredRowIndices.push(index);
+                    }
+                });
+                updateSearchCount();
+            }
+            renderTable();
+            updateStats();
+            lucide.createIcons();
+            initDragAndDrop();
+        }
+
+        function updateSearchCount() {
+            const countEl = document.getElementById('searchCount');
+            if (filteredRowIndices !== null) {
+                countEl.textContent = `${filteredRowIndices.length} ditemukan`;
+                countEl.classList.remove('hidden');
+            } else {
+                countEl.classList.add('hidden');
+            }
+        }
+
+        // ==================== STATS ====================
+        function updateStats() {
+            const totalRows = data.length;
+            const totalCols = data.length > 0 ? data[0].length : 0;
+            const dataRows = hasHeader ? Math.max(0, totalRows - 1) : totalRows;
+            let filledCells = 0;
+            data.forEach(row => {
+                row.forEach(cell => {
+                    if (cell && cell.trim() !== '') filledCells++;
+                });
+            });
+            document.getElementById('statRows').textContent = totalRows;
+            document.getElementById('statCols').textContent = totalCols;
+            document.getElementById('statDataRows').textContent = dataRows;
+            document.getElementById('statFilled').textContent = filledCells;
+            document.getElementById('statHistory').textContent = historyIndex;
+        }
+
+        // ==================== DARK MODE ====================
+        function toggleDarkMode() {
+            darkMode = !darkMode;
+            if (darkMode) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            localStorage.setItem('darkMode', darkMode);
+            updateDarkModeUI();
+            showToast(darkMode ? 'Mode gelap diaktifkan' : 'Mode terang diaktifkan', 'info');
+        }
+
+        function updateDarkModeUI() {
+            const darkIcon = document.getElementById('darkIcon');
+            const darkModeBtn = document.getElementById('darkModeBtn');
+            if (darkMode) {
+                darkIcon.setAttribute('data-lucide', 'sun');
+                darkModeBtn.innerHTML = '<i data-lucide="sun" class="w-4 h-4"></i> <span class="hidden sm:inline">Mode Terang</span>';
+            } else {
+                darkIcon.setAttribute('data-lucide', 'moon');
+                darkModeBtn.innerHTML =
+                    '<i data-lucide="moon" class="w-4 h-4"></i> <span class="hidden sm:inline">Mode Gelap</span>';
+            }
+            lucide.createIcons();
+        }
+
+        // ==================== TOAST NOTIFICATION ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgMap = {
+                success: 'bg-emerald-50 dark:bg-emerald-900/80 border-emerald-200 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200',
+                error: 'bg-red-50 dark:bg-red-900/80 border-red-200 dark:border-red-700 text-red-800 dark:text-red-200',
+                warning: 'bg-amber-50 dark:bg-amber-900/80 border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200',
+                info: 'bg-blue-50 dark:bg-blue-900/80 border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-200',
+            };
+            const iconMap = {
+                success: 'check-circle',
+                error: 'x-circle',
+                warning: 'alert-triangle',
+                info: 'info',
+            };
+            toast.className =
+                `toast flex items-center gap-2 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium ${bgMap[type] || bgMap.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconMap[type] || iconMap.info}" class="w-4 h-4 shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+            // Hapus setelah animasi selesai
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.remove();
+                }
+            }, 3000);
+        }
+
+        // ==================== KEYBOARD SHORTCUTS ====================
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', function(e) {
+                // Ctrl+Z = Undo
+                if (e.ctrlKey && e.key === 'z' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleUndo();
+                }
+                // Ctrl+Y = Redo
+                if (e.ctrlKey && e.key === 'y') {
+                    e.preventDefault();
+                    handleRedo();
+                }
+                // Ctrl+Shift+Z = Redo (alternative)
+                if (e.ctrlKey && e.shiftKey && e.key === 'Z') {
+                    e.preventDefault();
+                    handleRedo();
+                }
+                // Ctrl+S = Salin Hasil
+                if (e.ctrlKey && e.key === 's') {
+                    e.preventDefault();
+                    handleCopyData();
+                }
+                // Ctrl+Shift+N = Tambah Baris
+                if (e.ctrlKey && e.shiftKey && e.key === 'N') {
+                    e.preventDefault();
+                    handleAddRow();
+                }
+                // Ctrl+Shift+C = Tambah Kolom
+                if (e.ctrlKey && e.shiftKey && e.key === 'C') {
+                    e.preventDefault();
+                    openAddColModal();
+                }
+                // Ctrl+Shift+R = Acak Baris
+                if (e.ctrlKey && e.shiftKey && e.key === 'R') {
+                    e.preventDefault();
+                    handleShuffleRows();
+                }
+            });
+        }
+
+        // ==================== MODAL CONTROLS ====================
+        function openAddColModal() {
+            document.getElementById('addColModal').classList.remove('hidden');
+            document.getElementById('newColNameInput').focus();
+        }
+
+        function closeAddColModal() {
+            document.getElementById('addColModal').classList.add('hidden');
+            document.getElementById('newColNameInput').value = '';
+        }
+
+        function openClearConfirm() {
+            document.getElementById('clearConfirmModal').classList.remove('hidden');
+        }
+
+        function closeClearConfirm() {
+            document.getElementById('clearConfirmModal').classList.add('hidden');
+        }
+
+        function openPasteModal() {
+            document.getElementById('pasteModal').classList.remove('hidden');
+            document.getElementById('pasteInput').focus();
+        }
+
+        function closePasteModal() {
+            document.getElementById('pasteModal').classList.add('hidden');
+            document.getElementById('pasteInput').value = '';
+            document.getElementById('pastePreview').textContent = 'Belum ada data';
+        }
+
+        // ==================== EXPOSE FUNCTIONS TO GLOBAL SCOPE ====================
+        window.handleShuffleRows = handleShuffleRows;
+        window.handleShuffleColumns = handleShuffleColumns;
+        window.handleShuffleColumnData = handleShuffleColumnData;
+        window.handleCellChange = handleCellChange;
+        window.toggleHeader = toggleHeader;
+        window.handleAddRow = handleAddRow;
+        window.handleDuplicateRow = handleDuplicateRow;
+        window.handleRemoveRow = handleRemoveRow;
+        window.handleAddColumn = handleAddColumn;
+        window.handleRemoveColumn = handleRemoveColumn;
+        window.handleClearData = handleClearData;
+        window.handleResetDefault = handleResetDefault;
+        window.handlePasteProcess = handlePasteProcess;
+        window.handleCopyData = handleCopyData;
+        window.handleSearch = handleSearch;
+        window.handleUndo = handleUndo;
+        window.handleRedo = handleRedo;
+        window.toggleDarkMode = toggleDarkMode;
+        window.toggleExportDropdown = toggleExportDropdown;
+        window.handleExportCSV = handleExportCSV;
+        window.handleExportTSV = handleExportTSV;
+        window.handleExportJSON = handleExportJSON;
+        window.openAddColModal = openAddColModal;
+        window.closeAddColModal = closeAddColModal;
+        window.openClearConfirm = openClearConfirm;
+        window.closeClearConfirm = closeClearConfirm;
+        window.openPasteModal = openPasteModal;
+        window.closePasteModal = closePasteModal;
+
+        // ==================== START APP ====================
+        window.onload = init;
+    })();
+</script>
 </body>
 </html>
